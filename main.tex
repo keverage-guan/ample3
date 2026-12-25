@@ -1,0 +1,286 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,enumitem,mathtools}
+\usepackage[hidelinks]{hyperref}
+\usepackage{colonequals}
+\usepackage{graphicx}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{question}[theorem]{Question}
+
+\newcommand{\X}{\mathcal{X}}
+\newcommand{\cube}[2]{#1\langle #2\rangle}
+\DeclareMathOperator{\vc}{VC}
+\DeclareMathOperator{\mult}{mult}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\arx}[1]{\href{https://arxiv.org/abs/#1}{arXiv:#1}}
+
+\setlist{itemsep=2pt,topsep=3pt}
+
+\title{Ample classes of VC dimension $3$ have unlabeled\\ sample compression schemes of size $3$}
+\author{Kevin Guan\\[2pt]
+\normalsize Princeton University\\
+\normalsize\href{mailto:kevinguan@princeton.edu}{\texttt{kevinguan@princeton.edu}}}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove that every ample (lopsided, shattering-extremal) concept class $C\subseteq\{0,1\}^X$ of VC dimension at most $3$ on a finite ground set $X$ admits a representation map, and hence a proper unlabeled sample compression scheme of size $3$. We grow a subset $V\subseteq C$ one concept at a time, by adding a neighbor in a new direction or completing a square of $C$; each new concept completes the shattering of at most one set of size at most $2$ and becomes the root of that set. This construction of roots for sets of size at most $2$ works in every VC dimension. We also show, for every integer $d\ge1$ and every ample class of VC dimension at most $d$, that any clash-free choice of roots for all shattered sets of size less than $d$ extends uniquely to a representation map. Consequently, for $d\ge4$, only the roots of shattered sets of sizes $3,\dots,d-1$ remain to be constructed, compatibly with those of the smaller sets. The proof has been formally verified in Lean~4.
+\end{abstract}
+
+\section{Introduction}
+
+Floyd and Warmuth~\cite{FW} asked whether every concept class of VC dimension $d$ admits a sample compression scheme of size $O(d)$. Moran and Yehudayoff~\cite{MY} established the existence of schemes whose size depends only on $d$, with an exponential bound, and a recent preprint announces a near-quadratic bound of $O(d^2\log^2 d)$~\cite{NQ}. In an \emph{unlabeled} sample compression scheme, a realizable sample is compressed to a subset of its domain without retaining labels. Achieving size $d$ is not possible in general: P\'alv\"olgyi and Tardos~\cite{PT}, for example, constructed a class of VC dimension $2$ with no unlabeled scheme of size $2$. It is therefore natural to ask which concept classes admit unlabeled sample compression schemes of size equal to their VC dimension.
+
+\paragraph{Maximum classes.}
+A concept class $C\subseteq\{0,1\}^X$ of VC dimension $d$ is \emph{maximum} if it meets the Sauer--Shelah--Perles upper bound, meaning that $|C|=\sum_{i=0}^d \binom{|X|}{i}$. Kuzmin and Warmuth~\cite{KW} introduced \emph{representation maps}---bijections between concepts and shattered sets satisfying a non-clashing condition---and showed that they yield unlabeled sample compression schemes of size $d$ for maximum classes. Rubinstein and Rubinstein~\cite{RR12} subsequently developed a geometric, corner-peeling approach to constructing representation maps, building on topological properties of maximum classes established in~\cite{RBR}. However, Chalopin, Chepoi, Moran, and Warmuth~\cite{CCMW} constructed a maximum class of VC dimension $3$ with no corner---that is, no concept whose removal preserves ampleness---thereby refuting the claim that every maximum class can be corner-peeled, and then gave an alternative construction of representation maps for all maximum classes.
+
+\paragraph{Ample classes.}
+Ample classes were introduced by Lawrence~\cite{Law} as \emph{lopsided sets} and rediscovered in extremal set theory~\cite{BR}, where they are also called \emph{shattering-extremal systems}. They have been studied systematically from a combinatorial and geometric perspective in~\cite{BCDK,Geo}. Ample classes strictly generalize maximum classes and coincide with the sets of maximal sign vectors (topes) of complexes of oriented matroids (COMs) whose cells are cubes~\cite{COM,Geo}. Moran and Warmuth~\cite{MW} proved that every ample class of VC dimension $d$ has a \emph{labeled} sample compression scheme of size $d$ and asked whether an unlabeled scheme of size $d$ always exists. Chalopin, Chepoi, Moran, and Warmuth~\cite{CCMW} showed that representation maps yield proper unlabeled schemes of size $d$ for ample classes as well, and that they correspond to orientations of the graph of $C$ in which every cube has a unique sink~\cite{SW} and the outgoing edges at each concept span a cube of $C$. The existence of such maps for general ample classes was left open and was again highlighted as open by Marc~\cite{Marc}.
+
+To our knowledge, the previously settled cases for ample classes are:
+\begin{itemize}
+\item ample classes of VC dimension at most $2$~\cite{MR,CCMW,RR22};
+\item ample classes admitting a corner peeling~\cite{CCMW}, which include all realizable ample classes~\cite{KM};
+\item maximum classes~\cite{CCMW}, and more generally ample classes of VC dimension $d$ containing a maximum subclass of VC dimension $d-1$~\cite{RR22}.
+\end{itemize}
+Rubinstein and Rubinstein~\cite{RR22} also showed that an ample class of VC dimension $d$ admits a representation map whenever it has a chain of ample subclasses satisfying a ``cubical colour condition,'' and conjectured that this condition always holds. Proper unlabeled schemes for oriented matroids, and for COMs admitting a corner peeling, were constructed by Marc~\cite{Marc}, while labeled schemes for all COMs were obtained in~\cite{CKPl}.
+
+\paragraph{Main result and proof overview.}
+We settle the case of VC dimension $3$ (Theorem~\ref{thm:main}), showing that every finite ample concept class of VC dimension at most $3$ admits a representation map, and hence a proper unlabeled sample compression scheme of size $3$. The proof has two independent parts, both of which are valid beyond VC dimension $3$:
+\begin{itemize}
+\item \emph{Growth (Section~\ref{sec:growth}).} Starting from any concept, we enlarge a connected subset $V\subseteq C$ one concept at a time by adding either a neighbor in a new direction or the fourth vertex of a square of $C$ with three vertices already in $V$. Lemma~\ref{lem:closed} shows that this process terminates only when $V=C$. The order in which concepts enter $V$ yields clash-free roots for all shattered sets of size at most $2$, in any ample class (Proposition~\ref{prop:two}).
+\item \emph{Locality (Section~\ref{sec:local}).} Theorem~\ref{thm:local} shows that to obtain a representation map, clashes need only be excluded for pairs of shattered sets $S$ and $R$ whose union is shattered. Consequently, each shattered set of maximum size $d$ only needs to avoid clashing with its own proper subsets, which uniquely forces its root and automatically avoids all clashes (Corollary~\ref{cor:top}). Earlier results could extend roots on sets of size less than $d$ to a full representation map only when those roots came from a maximum subclass~\cite[Proposition~5.2]{CCMW} or an ample subclass satisfying the cubical colour condition~\cite[Section~5]{RR22}; Corollary~\ref{cor:top} removes these requirements, showing that any clash-free choice of roots on sets of size less than $d$ extends uniquely to a representation map of $C$.
+\end{itemize}
+Theorem~\ref{thm:main} has two immediate consequences. First, since any sample compression scheme for $C$ restricts to a (not necessarily proper) scheme for every subclass of $C$, every concept class contained in an ample class of VC dimension at most $3$ admits an unlabeled sample compression scheme of size $3$. By the ample completions of Chepoi, Knauer, and Philibert~\cite{CKPa}, these subclasses include the tope sets of complexes of uniform oriented matroids of VC dimension $3$. This does not resolve general VC classes, as some classes of VC dimension $d$ only embed in ample classes of VC dimension at least exponential in $d$~\cite{Chase}. Second, because every representation map is a non-clashing teaching map, Theorem~\ref{thm:main} implies that ample classes of VC dimension at most $3$ have non-clashing teaching dimension at most $3$. For general classes, Hanneke and Shaeiri~\cite{HS} establish that this parameter can be quadratic in $d$.
+\section{Preliminaries}\label{sec:prelim}
+
+Let $X$ be a finite ground set. A \emph{concept class} on $X$ is a subset $C\subseteq\{0,1\}^X$. For $c\in\{0,1\}^X$ and $S\subseteq X$, let $c|_S$ be the restriction of $c$ to $S$, set $C|_S\colonequals\{c|_S:c\in C\}$, and let $c^S$ be the concept obtained from $c$ by flipping the coordinates in $S$; we write $c^x\colonequals c^{\{x\}}$ and $c^{xy}\colonequals c^{\{x,y\}}$. The \emph{$S$-cube at $c$}, denoted $\cube{c}{S}$, is the set $\{c^{S'}:S'\subseteq S\}$ of all concepts agreeing with $c$ outside $S$. A \emph{subcube} of $\{0,1\}^X$ is any set of this form, and a \emph{square} of $C$ is a cube $\cube{c}{\{x,y\}}\subseteq C$ with distinct coordinates $x,y\in X$. Let $d_H$ denote the Hamming distance on $\{0,1\}^X$. The \emph{graph} of $C$ has vertex set $C$ and edges $\{c,c^x\}\subseteq C$ for $x\in X$. A \emph{geodesic} between $u,v\in C$ is a path in the graph of $C$ of length $d_H(u,v)$.
+
+A set $S\subseteq X$ is \emph{shattered} by $C$ if $C|_S=\{0,1\}^S$. Let $\X(C)$ be the family of sets shattered by $C$, with $\X(\emptyset)\colonequals\emptyset$. For a nonempty class $C$, the \emph{VC dimension} of $C$, denoted $\vc(C)$, is $\max\{|S|:S\in\X(C)\}$. Every concept class satisfies $|C|\le|\X(C)|$~\cite{BCDK,BR}. A nonempty concept class $C$ is \emph{ample} if $|C|=|\X(C)|$; this equality is one of several equivalent definitions of ampleness~\cite{BCDK}.
+
+For $x\in X$, $u\in\{0,1\}^{X\setminus\{x\}}$, and $b\in\{0,1\}$, let $(u,b)$ denote the concept in $\{0,1\}^X$ that agrees with $u$ on $X\setminus\{x\}$ and takes value $b$ at $x$. The \emph{reduction} of $C$ along $x$ is
+\[
+C_x\colonequals\{u\in\{0,1\}^{X\setminus\{x\}}:(u,0),(u,1)\in C\}.
+\]
+More generally, for $T\subseteq X$, we define
+\[
+C_T\colonequals\{u\in\{0,1\}^{X\setminus T}:\{u\}\times\{0,1\}^T\subseteq C\},
+\]
+which is obtained by reducing along the elements of $T$ in any order.
+
+\paragraph{Standard facts.}
+Let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$. The following three properties are well known~\cite{BCDK}; we include short proofs below.
+\begin{enumerate}[label=(F\arabic*)]
+\item For every $Y\subseteq X$, the projection $C|_Y$ is ample with $\X(C|_Y)=\X(C)\cap 2^Y$. For every $T\subseteq X$, the reduction $C_T$ is ample or empty with $\X(C_T)=\{S\subseteq X\setminus T:S\cup T\in\X(C)\}$. Moreover, if $S\in\X(C)$, then $C$ contains an $S$-cube.
+
+It suffices to remove one coordinate $x\in X$ at a time. Set $M\colonequals C|_{X\setminus\{x\}}$ and $K\colonequals C_x$. Then $\X(M)=\{S\in\X(C):x\notin S\}$, and $S\cup\{x\}\in\X(C)$ for every $S\in\X(K)$. Hence
+\[
+|C|=|M|+|K|\le|\X(M)|+|\X(K)|\le|\X(C)|=|C|,
+\]
+so every inequality is an equality. For the final statement, if $S\in\X(C)$, then $\emptyset\in\X(C_S)$ because $\emptyset\cup S\in\X(C)$, so $|C_S|=|\X(C_S)|\ge 1$; any $u\in C_S$ then yields an $S$-cube $\{u\}\times\{0,1\}^S\subseteq C$.
+
+\item The intersection of $C$ with any subcube of $\{0,1\}^X$ is ample or empty.
+
+By induction on the number of fixed coordinates, it suffices to show that for any $x\in X$, the two halves $C^{(0)}\colonequals\{c\in C:c(x)=0\}$ and $C^{(1)}\colonequals\{c\in C:c(x)=1\}$ are ample or empty. Omitting the constant coordinate $x$ preserves both cardinality and the family of shattered sets, producing $A\colonequals\{a\in\{0,1\}^{X\setminus\{x\}}:(a,0)\in C\}$ and $B\colonequals\{b\in\{0,1\}^{X\setminus\{x\}}:(b,1)\in C\}$. With $M$ and $K$ as in (F1), we have $M=A\cup B$ and $K=A \cap B$, so $\X(A)\cup\X(B)\subseteq\X(M)$. If $S\in\X(A)\cap\X(B)$, then $S\cup\{x\}\in\X(C)$, so $S\in\X(K)$ by (F1). Hence
+\[
+|C|=|A|+|B|\le|\X(A)|+|\X(B)|\le|\X(M)|+|\X(K)|=|C|,
+\]
+and equality holds throughout. Thus $A$ and $B$, and therefore $C^{(0)}$ and $C^{(1)}$, are ample or empty.
+
+\item The class $C$ is \emph{isometric}: any two concepts $u,v\in C$ are joined by a geodesic in $C$.
+
+Assume otherwise. Choose a counterexample $u,v\in C$ minimizing $d_H(u,v)\ge2$, and let $Q$ be the subcube obtained by fixing all coordinates on which $u$ and $v$ agree. Any third concept $w\in C\cap Q$ would satisfy $d_H(u,w)+d_H(w,v)=d_H(u,v)$ with both terms smaller than $d_H(u,v)$, so concatenating geodesics from $u$ to $w$ and from $w$ to $v$ would yield a geodesic from $u$ to $v$. Thus $C\cap Q=\{u,v\}$, which is ample by (F2). Yet $\{u,v\}$ shatters $\emptyset$ and each of the $d_H(u,v)\ge2$ coordinates where $u$ and $v$ differ, contradicting $|\{u,v\}|=|\X(\{u,v\})|$.
+\end{enumerate}
+
+\begin{definition}[Compression schemes and representation maps]
+Let $C\subseteq\{0,1\}^X$ be a concept class on a finite ground set $X$. A \emph{realizable sample} for $C$ is a pair $(Y,s)$ with $Y\subseteq X$ and $s\in C|_Y$. For a nonnegative integer $k$, an \emph{unlabeled sample compression scheme of size $k$} for $C$ consists of a compression map $\kappa$ that maps each realizable sample $(Y,s)$ to a subset $\kappa(Y,s)\subseteq Y$ of size at most $k$, and a reconstruction map $\rho$ mapping each $S\subseteq X$ of size at most $k$ to a concept $\rho(S)\in\{0,1\}^X$, such that $\rho(\kappa(Y,s))|_Y=s$ for every realizable sample $(Y,s)$. The scheme is \emph{proper} if $\rho(S)\in C$ for every $S$ in the image of $\kappa$.
+
+A \emph{system} on $C$ maps each set $S$ in a subfamily $\mathcal{F}\subseteq\X(C)$ to a concept $c_S\in C$, called the \emph{root} of $S$, such that $\cube{c_S}{S}\subseteq C$. Two distinct sets $S,R\in\mathcal{F}$ \emph{clash} if $c_S|_{S\cup R}=c_R|_{S\cup R}$. A \emph{representation map} of $C$ is a clash-free system defined on all of $\X(C)$.
+\end{definition}
+
+\begin{lemma}[\cite{KW,CCMW}]\label{lem:scheme}
+Let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$, and let $(c_S)_{S\in\X(C)}$ be a representation map of $C$.
+\begin{enumerate}[label=(\alph*)]
+\item For every $Y\subseteq X$, the map $S\mapsto c_S|_Y$ is a bijection from $\X(C)\cap 2^Y$ onto $C|_Y$.
+\item The class $C$ admits a proper unlabeled sample compression scheme of size $\vc(C)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) For distinct sets $S,R\in\X(C)\cap 2^Y$, the roots $c_S$ and $c_R$ differ on $S\cup R\subseteq Y$ since $(c_S)_{S\in\X(C)}$ is clash-free. Thus the map $S\mapsto c_S|_Y$ is injective, and $|\X(C)\cap 2^Y|=|(C|_Y)|$ by (F1); hence, the map is a bijection.
+
+(b) For each realizable sample $(Y,s)$, let $\kappa(Y,s)$ be the unique set $S\in\X(C)\cap 2^Y$ such that $c_S|_Y=s$, which exists by part~(a), and define $\rho(S)\colonequals c_S$ for $S\in\X(C)$ and let $\rho(S)$ be an arbitrary concept of $C$ for every other $S\subseteq X$ of size at most $\vc(C)$. Since every $S\in\X(C)$ has size at most $\vc(C)$ and $c_S\in C$, the pair $(\kappa,\rho)$ is a proper unlabeled sample compression scheme of size $\vc(C)$.
+\end{proof}
+
+\section{Roots up to size two}\label{sec:growth}
+
+In this section, we construct a clash-free system on all shattered sets of size at most $2$ for an arbitrary ample class (Proposition~\ref{prop:two}). To show that the growth process in Proposition~\ref{prop:two} terminates only when $V=C$, we first show that any connected subset that is closed under completion of squares contains every geodesic between its elements (Lemma~\ref{lem:closed}). 
+
+\begin{lemma}\label{lem:closed}
+Let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$, and let $V\subseteq C$ induce a connected subgraph of the graph of $C$. Suppose that no square of $C$ has exactly three vertices in $V$. Then every geodesic of $C$ between two concepts in $V$ lies in $V$.
+\end{lemma}
+\begin{proof}
+Since $V$ induces a connected subgraph of the graph of $C$, any two concepts $u,w\in V$ are joined by a walk in that induced subgraph. We prove by strong induction on $\ell\ge0$ that, for all $u,w\in V$, if the subgraph induced by $V$ contains a walk of length $\ell$ from $u$ to $w$, then $V$ contains every geodesic $\gamma$ of $C$ from $u$ to $w$. For $\ell=0$, we have $u=w$, so the claim is immediate. Now let $\ell\ge1$, and let $u^z$ be the second vertex of the walk, so that the induction hypothesis applies to $u^z$ and $w$.
+
+If $u(z)=w(z)$, then the path starting at $u^z$ and following $\gamma$ is a geodesic of $C$ from $u^z$ to $w$. By the induction hypothesis, this path lies in $V$, and hence $\gamma$ lies in $V$. Suppose instead that $u(z)\neq w(z)$, and let $u^x$ be the second vertex of $\gamma$, so $u(x)\neq w(x)$. If $x=z$, then the remainder of $\gamma$ is a geodesic from $u^z$ to $w$, which lies in $V$ directly by the induction hypothesis. Assume now that $x\neq z$. Since the remainder of $\gamma$ is a geodesic from $u^x$ to $w$, the induction hypothesis reduces the claim to showing that $u^x\in V$ and that the subgraph induced by $V$ contains a walk of length at most $\ell-1$ from $u^x$ to $w$. Choose any geodesic of $C$ from $u^z$ to $w$, which exists by (F3) and lies in $V$ by the induction hypothesis. Since $u^z(x)=u(x)\neq w(x)$, this geodesic crosses coordinate $x$ along some edge $\{p,p^x\}$ with $p(x)=u(x)$. Because $u(z)\neq w(z)$, we have $d_H(u^z,w)=d_H(u,w)-1$, so prepending $u$ gives a geodesic $u,u^z,\dots,p,p^x,\dots,w$ of $C$ in $V$. 
+
+\begin{figure}[htbp]
+\centering
+\includegraphics{fig_ladder}
+\caption{The case $u(z)\neq w(z)$, $x\neq z$ in the proof of Lemma~\ref{lem:closed} for $t=3$ and $d_H(u,w)=6$. Black vertices lie in $V$ by assumption or by the induction hypothesis. Each hollow vertex $q_i^x$ is the fourth vertex of a square of $C$ whose other three vertices lie in $V$, so completing the squares from right to left ($i=2,1,0$) gives $u^x\in V$. The dashed path is the geodesic $\gamma$. Paths drawn separately may share vertices.}
+\label{fig:ladder}
+\end{figure}
+
+Both $u^x$ and $p^x$ lie in $C$, with $u(x)=p(x)$. By (F1) and (F3), the reduction $C_x$ is nonempty and isometric. Lifting a geodesic in $C_x$ between $u|_{X\setminus\{x\}}$ and $p|_{X\setminus\{x\}}$ by fixing coordinate $x$ to $u(x)$ produces a geodesic $u=q_0,q_1,\dots,q_t=p$ in $C$ such that $q_i(x)=u(x)$ and $q_i^x\in C$ for all $0\le i\le t$. Because $p$ precedes $p^x$ on the geodesic $u,u^z,\dots,p,p^x,\dots,w$ of length $d_H(u,w)\le\ell$, the subpath $u,u^z,\dots,p$ in $V$ has length $t\le d_H(u,w)-1\le\ell-1$; therefore, $q_0,\dots,q_t\in V$ by the induction hypothesis.
+
+Furthermore, $q_t^x=p^x\in V$. For each $i=t-1,\dots,0$ in decreasing order, the concepts $q_i$ and $q_{i+1}$ agree at $x$ and hence differ in some coordinate other than $x$. Thus $\{q_i,q_{i+1},q_i^x,q_{i+1}^x\}$ is a square of $C$ whose three vertices $q_i,q_{i+1},q_{i+1}^x$ lie in $V$. By the square-closure hypothesis, $q_i^x\in V$. In particular, $u^x=q_0^x\in V$. Finally, since $q_0^x,\dots,q_t^x$ is a path in $V$ of length $t=d_H(u,p)$ from $u^x$ to $p^x$, concatenating it with the suffix $p^x,\dots,w$ of length $d_H(u,w)-t-1$ yields a walk in $V$ from $u^x$ to $w$ of length $d_H(u,w)-1\le\ell-1$. This argument is illustrated in Figure~\ref{fig:ladder}.
+\end{proof}
+
+\begin{proposition}\label{prop:two}
+Let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$, and let $c_\emptyset\in C$. Then $c_\emptyset$ extends to a clash-free system on $\{S\in\X(C):|S|\le2\}$.
+\end{proposition}
+\begin{proof}
+Start with $V\colonequals\{c_\emptyset\}$ and, as long as possible, add a concept $v\in C\setminus V$ to $V$ by one of the following two moves:
+\begin{enumerate}
+\item[(E)] choose $u\in V$ and $x\in X$ such that the coordinate $x$ is constant on $V$ and $u^x\in C\setminus V$, and set $v\colonequals u^x$;
+\item[(Q)] choose a square $\cube{m}{\{x,y\}}\subseteq C$ such that $m,m^x,m^y\in V$ and $m^{xy}\notin V$, and set $v\colonequals m^{xy}$.
+\end{enumerate}
+
+We claim that the process ends with $V=C$. Throughout the process, $V$ induces a connected subgraph of the graph of $C$, and upon termination no square of $C$ has exactly three vertices in $V$. Suppose for contradiction that the process ends with $V\neq C$. Since $V$ is nonempty and the graph of $C$ is connected by (F3), there exists an edge $\{u, u^x\}$ of $C$ with $u \in V$ and $u^x \in C \setminus V$. Because the process has terminated, move~(E) is unavailable for $(u, x)$, so some $w\in V$ satisfies $w(x)\neq u(x)$. Then $d_H(u^x,w)=d_H(u,w)-1$, so by (F3) some geodesic of $C$ from $u$ to $w$ passes through $u^x$. By Lemma~\ref{lem:closed}, $u^x\in V$, a contradiction.
+
+For each $S\in\X(C)$ with $1\le|S|\le2$, let $c_S$ be the concept whose addition causes the growing set to shatter $S$ for the first time. We claim that adding a concept $v$ causes at most one set $S$ with $1\le|S|\le2$ to become shattered for the first time, and that $\cube{v}{S}\subseteq C$ for that set $S$. Let $V$ denote the growing set immediately before $v$ is added.
+\begin{itemize}
+\item In a move~(E) with $v=u^x$, the concept $v$ is the unique element of $V\cup\{v\}$ with value $v(x)$ at $x$, so $V\cup\{v\}$ cannot shatter any pair containing $x$. If $x\notin S$, then $v|_S=u|_S$ is already realized in $V$. Hence only $S=\{x\}$ can become shattered, and $\cube{v}{\{x\}}=\{u,u^x\}\subseteq C$.
+\item In a move~(Q) with $v=m^{xy}$, if $S$ does not contain both $x$ and $y$, then $v|_S$ agrees with one of $m|_S$, $m^x|_S$, or $m^y|_S$ and is already realized in $V$. Hence only $S=\{x,y\}$ can become shattered, and $\cube{v}{\{x,y\}}$ is the square $\cube{m}{\{x,y\}}\subseteq C$.
+\end{itemize}
+
+Let $S,R\in\X(C)$ be distinct sets of size at most $2$. Since each added concept is assigned to at most one nonempty set and $c_\emptyset$ is the initial concept, we have $c_S\neq c_R$. Without loss of generality, suppose that $c_S$ entered before $c_R$, and let $V$ be the growing set immediately before $c_R$ was added. Then $V$ does not shatter $R$, whereas $V\cup\{c_R\}$ does. Consequently, no concept in $V$ has the pattern $c_R|_R$. In particular, $c_S|_R\neq c_R|_R$, so $S$ and $R$ do not clash.
+\end{proof}
+
+\section{Locality of clashes}\label{sec:local}
+
+Recall that a system $(c_S)_{S\in\X(C)}$ on an ample class $C$ is a representation map if no two distinct sets $S,R\in\X(C)$ clash, that is, $c_S|_{S\cup R}\neq c_R|_{S\cup R}$. We first prove that it suffices to check this non-clashing condition when $S\cup R$ is itself shattered (Theorem~\ref{thm:local}). From this, we deduce that clash-free roots for all shattered sets of size less than $\vc(C)$ extend uniquely to a full representation map (Corollary~\ref{cor:top}), which, combined with Proposition~\ref{prop:two}, yields our main result (Theorem~\ref{thm:main}).
+
+\begin{theorem}\label{thm:local}
+Let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$, and let $(c_S)_{S\in\X(C)}$ be a system on $C$. Suppose that no two distinct sets $S,R\in\X(C)$ with $S\cup R\in\X(C)$ clash. Then $(c_S)_{S\in\X(C)}$ is a representation map of $C$.
+\end{theorem}
+\begin{proof}
+We proceed by induction on $|X|$. If $X\in\X(C)$, then every pair $S,R\in\X(C)$ satisfies $S\cup R\in\X(C)$ and does not clash by assumption, which covers the base case $X=\emptyset$. Assume now that $X\notin\X(C)$, and fix a coordinate $y\in X$. We first apply the induction hypothesis to the projection $C|_{X\setminus\{y\}}$ and the reduction $C_y$, and then show that all roots $c_S$ are distinct.
+
+By (F1), $C|_{X\setminus\{y\}}$ is ample with shattered sets $\{S\in\X(C):y\notin S\}$. Since $(c_S)_{S\in\X(C)}$ is a system on $C$, every such $S$ satisfies $\cube{c_S}{S}\subseteq C$, and restricting to $X\setminus\{y\}$ gives $\cube{(c_S|_{X\setminus\{y\}})}{S}\subseteq C|_{X\setminus\{y\}}$. Thus the restricted concepts $c_S|_{X\setminus\{y\}}$ form a system on $C|_{X\setminus\{y\}}$.  Because $S\cup R\subseteq X\setminus\{y\}$ when $y\notin S,R$, no two such sets with $S\cup R\in\X(C|_{X\setminus\{y\}})$ clash in this system. By the induction hypothesis, this projected system is a representation map of $C|_{X\setminus\{y\}}$. Applying Lemma~\ref{lem:scheme}(a) yields
+\begin{equation}\label{eq:proj}
+\text{for every $W\subseteq X\setminus\{y\}$, the map $S\mapsto c_S|_W$ is a bijection from $\X(C)\cap 2^W$ onto $C|_W$.}
+\end{equation}
+Since $y\in X$ was arbitrary, if $S,R\in\X(C)$ are distinct with $S\cup R\neq X$, we may choose $y\in X\setminus(S\cup R)$ and apply~\eqref{eq:proj} with $W\colonequals S\cup R$; injectivity then gives $c_S|_{S\cup R}\neq c_R|_{S\cup R}$, so $S$ and $R$ do not clash.  It therefore remains to rule out clashes with $S\cup R=X$.
+
+We claim that $S\mapsto c_S|_{X\setminus\{y\}}$ is a bijection from $\{S\in\X(C):y\in S\}$ onto the reduction $C_y$. If $C_y=\emptyset$, then $\X(C_y)=\emptyset$, so by (F1), no set in $\X(C)$ contains $y$; hence both sets are empty and the claim holds vacuously. Suppose now that $C_y\neq\emptyset$, so that $C_y$ is ample by (F1). For every $S\in\X(C)$ with $y\in S$ and every $A\subseteq S\setminus\{y\}$, both $c_S^A$ and $c_S^{A\cup\{y\}}$ lie in $\cube{c_S}{S}\subseteq C$, so $\cube{(c_S|_{X\setminus\{y\}})}{S\setminus\{y\}}\subseteq C_y$. Thus mapping each $T\in\X(C_y)$ to the root $c_{T\cup\{y\}}|_{X\setminus\{y\}}$ defines a system on $C_y$.
+
+Suppose for contradiction that two distinct sets $S,S'\in\X(C)$ containing $y$ with $S\cup S'\in\X(C)$ satisfy $c_S|_W=c_{S'}|_W$, where $W\colonequals(S\cup S')\setminus\{y\}$. Since $S$ and $S'$ do not clash in $C$, we must have $c_S(y)\neq c_{S'}(y)$. By~\eqref{eq:proj}, there exists $R\in\X(C)\cap 2^W$ such that $c_R|_W=c_S|_W$, and hence $c_R|_W=c_{S'}|_W$. At coordinate $y$, the concept $c_R$ agrees with one of $c_S$ or $c_{S'}$, say with $c_S$. Then $c_R$ and $c_S$ agree on $S\cup S'\supseteq R\cup S$, while $R\neq S$ because $y\in S\setminus R$. Since $R\cup S\subseteq S\cup S'\in\X(C)$, we have $R\cup S\in\X(C)$, so $R$ and $S$ clash, contradicting the hypothesis of the theorem. By the induction hypothesis, the system on $C_y$ is a representation map of $C_y$, and Lemma~\ref{lem:scheme}(a) yields the claimed bijection.
+
+For each $u\in C$, define its multiplicity $\mult(u)\colonequals|\{S\in\X(C):c_S=u\}|$. Fix $u\in C$ and set $u'\colonequals u|_{X\setminus\{y\}}$, so that $c_S|_{X\setminus\{y\}}=u'$ if and only if $c_S\in\{u,u^y\}$. By~\eqref{eq:proj} with $W=X\setminus\{y\}$, there is a unique $S_0\in\X(C)$ with $y\notin S_0$ and $c_{S_0}|_{X\setminus\{y\}}=u'$. By the bijection onto $C_y$ above:
+\begin{itemize}
+\item if $u^y\in C$, then $u'\in C_y$, so there is also a unique $S_1\in\X(C)$ with $y\in S_1$ and $c_{S_1}|_{X\setminus\{y\}}=u'$, giving $\mult(u)+\mult(u^y)=2$;
+\item if $u^y\notin C$, then $u'\notin C_y$, so no $S_1\in\X(C)$ with $y\in S_1$ satisfies $c_{S_1}|_{X\setminus\{y\}}=u'$, giving $\mult(u)=1$.
+\end{itemize}
+Therefore, for every $u\in C$ and every $y\in X$,
+\[
+\mult(u)+\mult(u^y)=2\quad\text{if }u^y\in C,\qquad\text{and}\qquad \mult(u)=1\quad\text{if }u^y\notin C.
+\]
+Let $A\colonequals\{v\in C:\mult(v)\neq 1\}$. For every $v\in A$ and every $y\in X$, the relations above force $v^y\in C$ and $\mult(v^y)=2-\mult(v)\neq 1$, so $v^y\in A$. Thus $A$ is closed under flipping any single coordinate. Since $\{0,1\}^X$ is connected, $A$ must be either empty or all of $\{0,1\}^X$. Because $A\subseteq C$ and $X\notin\X(C)$ implies $C\neq\{0,1\}^X$, we conclude that $A=\emptyset$. Thus $\mult(u)=1$ for all $u\in C$, which means that the map $S\mapsto c_S$ from $\X(C)$ to $C$ is injective. In particular, for any distinct $S,R\in\X(C)$ with $S\cup R=X$, we have $c_S|_{S\cup R}=c_S\neq c_R=c_R|_{S\cup R}$, so $S$ and $R$ do not clash.
+\end{proof}
+
+\begin{corollary}\label{cor:top}
+Let $d\ge1$ be an integer, and let $C\subseteq\{0,1\}^X$ be an ample concept class on a finite ground set $X$ with $\vc(C)\le d$. Every clash-free system on $\{S\in\X(C):|S|\le d-1\}$ extends uniquely to a representation map of $C$.
+\end{corollary}
+\begin{proof}
+Let $T\in\X(C)$ be a shattered set of size $d$. By (F1), a set $S\subseteq X\setminus T$ lies in $\X(C_T)$ if and only if $S\cup T\in\X(C)$. Since $\vc(C)\le d$ and $|T|=d$, this holds only for $S=\emptyset$; thus $\X(C_T)=\{\emptyset\}$, so $|C_T|=1$ and $C$ contains a unique $T$-cube. Because the given system on $\{S\in\X(C):|S|\le d-1\}$ is clash-free, the roots of the $2^d-1$ proper subsets of $T$ have pairwise distinct restrictions to $T$, leaving a single pattern $\sigma_T\in\{0,1\}^T$ unused. In any representation map extending the given system, $c_T$ must lie in this unique $T$-cube, since $\cube{c_T}{T}\subseteq C$, and satisfy $c_T|_T=\sigma_T$ to avoid clashing with any proper subset $S\subsetneq T$. Thus $c_T$ is uniquely determined as the vertex of this $T$-cube with $c_T|_T=\sigma_T$.
+
+With $c_T$ defined in this way for every $T\in\X(C)$ of size $d$, consider any distinct sets $S,R\in\X(C)$, set $U\colonequals S\cup R$, and suppose that $U\in\X(C)$. Since $|U|\le d$, if one of $S$ or $R$ has size $d$, say $|S|=d$, then $S=U$ and $R\subsetneq U$, so $c_U|_U=\sigma_U\neq c_R|_U$. Otherwise, $|S|\le d-1$ and $|R|\le d-1$, so $S$ and $R$ do not clash by hypothesis. Theorem~\ref{thm:local} now implies that $(c_S)_{S\in\X(C)}$ is a representation map of $C$.
+\end{proof}
+
+\begin{theorem}\label{thm:main}
+Every finite ample concept class of VC dimension at most $3$ admits a representation map, and hence a proper unlabeled sample compression scheme of size $3$.
+\end{theorem}
+\begin{proof}
+Combine Proposition~\ref{prop:two}, Corollary~\ref{cor:top} with $d=3$, and Lemma~\ref{lem:scheme}(b).
+\end{proof}
+
+\section{Remarks and open questions}\label{sec:remarks}
+
+\paragraph{Higher VC dimension.}
+Corollary~\ref{cor:top} holds in every VC dimension $d\ge1$. For $d\ge4$, constructing a representation map therefore reduces to extending a clash-free system on the shattered sets of size at most $2$ to one on all shattered sets of size at most $d-1$. For sets of size at most $2$, Proposition~\ref{prop:two} constructs the roots in an order such that whenever $S$ precedes $R$, the concepts $c_S$ and $c_R$ already differ on $R$ itself ($c_S|_R\neq c_R|_R$), rather than merely on $S\cup R$. Once sets of size $3$ are included, however, such an ordering need not exist (Proposition~\ref{prop:stop}). For $d=3$, Corollary~\ref{cor:top} bypasses this because every set of size $3$ has maximum size, and its root is forced by its proper subsets. For $d\ge4$, sets of size $3$ are no longer of maximum size, so Corollary~\ref{cor:top} does not determine their roots. Recall that a \emph{corner} of an ample class is a concept whose removal leaves an ample class, and that there exist maximum classes of VC dimension $3$ with no corners~\cite{CCMW}.
+
+\begin{proposition}\label{prop:stop}
+Let $X_0$ be a finite ground set, let $C_0\subseteq\{0,1\}^{X_0}$ be an ample concept class of VC dimension $3$ with no corners, and let $C\colonequals C_0\times\{0,1\}$, which is an ample concept class of VC dimension $4$. Then for no clash-free system $(c_S)$ on $\{S\in\X(C):|S|\le3\}$ can the sets be linearly ordered so that $c_S|_R\neq c_R|_R$ whenever $S$ precedes $R$.
+\end{proposition}
+\begin{proof}
+Suppose for contradiction that such an ordering exists. Since $\vc(C_0)=3$, every $S\in\X(C_0)$ belongs to $\X(C)$ and satisfies $|S|\le3$, and the restrictions $c_S|_{X_0}$ for $S\in\X(C_0)$ form a representation map of $C_0$. By Lemma~\ref{lem:scheme}(a), the map $S\mapsto c_S|_{X_0}$ is a bijection from $\X(C_0)$ onto $C_0$. Let $R$ be the last set of $\X(C_0)$ in the ordering and set $c\colonequals c_R|_{X_0}$. Every other concept $c'\in C_0\setminus\{c\}$ has the form $c'=c_S|_{X_0}$ for some $S\in\X(C_0)$ preceding $R$, and since $R\subseteq X_0$, the ordering property gives
+\[
+c'|_R = c_S|_R \neq c_R|_R = c|_R.
+\]
+Thus $c|_R$ is not realized by any concept in $C_0\setminus\{c\}$, so $C_0\setminus\{c\}$ does not shatter $R$. Moreover, $C_0\setminus\{c\}\neq\emptyset$ since $\vc(C_0)=3$. Hence
+\[
+|C_0|-1=|C_0\setminus\{c\}|\le|\X(C_0\setminus\{c\})|\le|\X(C_0)|-1=|C_0|-1,
+\]
+so $C_0\setminus\{c\}$ is ample and $c$ is a corner of $C_0$, contradicting the assumption that $C_0$ has no corners.
+\end{proof}
+
+Thus, for $d=4$, one cannot in general construct roots sequentially as in Proposition~\ref{prop:two}, even at size $3$. In VC dimension $3$, the analogous obstruction would require an ample class of VC dimension $2$ with no corners, and no such class exists~\cite{MR}.
+
+\paragraph{Formal verification.}
+Theorem~\ref{thm:main} has been formally verified in Lean~4 (version 4.28.0) with the Mathlib library~\cite{Mathlib}. The formalization follows the proof presented here, including Lemma~\ref{lem:closed}, Proposition~\ref{prop:two}, Theorem~\ref{thm:local}, and Corollary~\ref{cor:top}. The code is available at \url{https://github.com/keverage-guan/ample3}. 
+
+\paragraph{Open questions.}
+We close with three questions.
+
+\begin{question}
+Does every finite ample concept class of VC dimension $d\ge 4$ admit a representation map, or at least an unlabeled sample compression scheme of size $d$?
+\end{question}
+
+\begin{question}
+Does every ample concept class of VC dimension $d$ admit a chain of ample subclasses satisfying the cubical colour condition, as conjectured by Rubinstein and Rubinstein~\cite{RR22}?
+\end{question}
+
+\begin{question}
+Do all complexes of oriented matroids of VC dimension $3$ (not necessarily uniform or corner-peelable) admit proper unlabeled sample compression schemes of size $3$?
+\end{question}
+
+\section*{Statement on the use of AI}
+The author used Claude Opus 5.6 to brainstorm ideas for the proof, generate the formal verification in Lean, and check spelling and grammar. The author takes full responsibility for the accuracy and content of the manuscript.
+
+\begin{thebibliography}{99}\small
+\bibitem{BCDK} H.-J.~Bandelt, V.~Chepoi, A.~Dress, J.~Koolen, \emph{Combinatorics of lopsided sets}, European J.~Combin.\ 27 (2006), 669--689. \doi{10.1016/j.ejc.2005.03.001}.
+\bibitem{Geo} H.-J.~Bandelt, V.~Chepoi, A.~Dress, J.~Koolen, \emph{Geometry of ample/lopsided sets}, preprint (2026), \arx{2603.27835}.
+\bibitem{COM} H.-J.~Bandelt, V.~Chepoi, K.~Knauer, \emph{COMs: complexes of oriented matroids}, J.~Combin.\ Theory Ser.~A 156 (2018), 195--237. \doi{10.1016/j.jcta.2018.01.002}.
+\bibitem{BR} B.~Bollob\'as, A.~J.~Radcliffe, \emph{Defect Sauer results}, J.~Combin.\ Theory Ser.~A 72 (1995), 189--208. \doi{10.1016/0097-3165(95)90060-8}.
+\bibitem{NQ} Y.~Cai, V.~Gupta, Y.~Jiang, C.~Liaw, A.~Mehta, S.~Moran, G.~Velegkas, D.~Wang, M.~K.~Warmuth, \emph{Near-quadratic sample compression for all VC classes}, preprint (2026), \arx{2611.25011}.
+\bibitem{CCMW} J.~Chalopin, V.~Chepoi, S.~Moran, M.~K.~Warmuth, \emph{Unlabeled sample compression schemes and corner peelings for ample and maximum classes}, J.~Comput.\ System Sci.\ 127 (2022), 1--28. \doi{10.1016/j.jcss.2022.01.003}. Numbering as in \arx{1812.02099}.
+\bibitem{Chase} Z.~Chase, B.~Chornomaz, S.~Hanneke, S.~Moran, A.~Yehudayoff, \emph{Dual VC dimension obstructs sample compression by embeddings}, COLT 2024, PMLR 247, 923--946. \arx{2405.17120}.
+\bibitem{CKPa} V.~Chepoi, K.~Knauer, M.~Philibert, \emph{Ample completions of oriented matroids and complexes of uniform oriented matroids}, SIAM J.~Discrete Math.\ 36 (2022), 509--535. \doi{10.1137/20M1355434}.
+\bibitem{CKPl} V.~Chepoi, K.~Knauer, M.~Philibert, \emph{Labeled sample compression schemes for complexes of oriented matroids}, J.~Comput.\ System Sci.\ 144 (2024), 103543. \doi{10.1016/j.jcss.2024.103543}.
+\bibitem{FW} S.~Floyd, M.~Warmuth, \emph{Sample compression, learnability, and the Vapnik--Chervonenkis dimension}, Machine Learning 21 (1995), 269--304. \doi{10.1007/BF00993593}.
+\bibitem{HS} S.~Hanneke, A.~Shaeiri, \emph{Refuting the RTD, NCTD, and stable sample compression conjectures}, preprint (2026), \arx{2612.23478}.
+\bibitem{KM} K.~Knauer, T.~Marc, \emph{Corners and simpliciality in oriented matroids and partial cubes}, European J.~Combin.\ 112 (2023), 103714. \doi{10.1016/j.ejc.2023.103714}.
+\bibitem{KW} D.~Kuzmin, M.~K.~Warmuth, \emph{Unlabeled compression schemes for maximum classes}, J.~Mach.\ Learn.\ Res.\ 8 (2007), 2047--2081.
+\bibitem{Law} J.~Lawrence, \emph{Lopsided sets and orthant-intersection by convex sets}, Pacific J.~Math.\ 104 (1983), 155--173. \doi{10.2140/pjm.1983.104.155}.
+\bibitem{Marc} T.~Marc, \emph{Unlabeled sample compression schemes for oriented matroids}, Discrete Math.\ 347 (2024), 114006. \doi{10.1016/j.disc.2024.114006}.
+\bibitem{Mathlib} The mathlib Community, \emph{The Lean mathematical library}, CPP 2020, 367--381. \doi{10.1145/3372885.3373824}.
+\bibitem{MR} T.~M\'esz\'aros, L.~R\'onyai, \emph{Shattering-extremal set systems of VC dimension at most 2}, Electron.\ J.~Combin.\ 21(4) (2014), P4.30. \doi{10.37236/4548}.
+\bibitem{MW} S.~Moran, M.~K.~Warmuth, \emph{Labeled compression schemes for extremal classes}, ALT 2016, LNCS 9925, 34--49. \doi{10.1007/978-3-319-46379-7\_3}.
+\bibitem{MY} S.~Moran, A.~Yehudayoff, \emph{Sample compression schemes for VC classes}, J.~ACM 63 (2016), 1--10. \doi{10.1145/2890490}.
+\bibitem{PT} D.~P\'alv\"olgyi, G.~Tardos, \emph{Unlabeled compression schemes exceeding the VC-dimension}, Discrete Appl.\ Math.\ 276 (2020), 102--107. \doi{10.1016/j.dam.2019.09.022}.
+\bibitem{RBR} B.~I.~P.~Rubinstein, P.~L.~Bartlett, J.~H.~Rubinstein, \emph{Shifting: one-inclusion mistake bounds and sample compression}, J.~Comput.\ System Sci.\ 75 (2009), 37--59. \doi{10.1016/j.jcss.2008.07.005}.
+\bibitem{RR12} B.~I.~P.~Rubinstein, J.~H.~Rubinstein, \emph{A geometric approach to sample compression}, J.~Mach.\ Learn.\ Res.\ 13 (2012), 1221--1261.
+\bibitem{RR22} J.~H.~Rubinstein, B.~I.~P.~Rubinstein, \emph{Unlabelled sample compression schemes for intersection-closed classes and extremal classes}, NeurIPS 2022. \arx{2210.05455}.
+\bibitem{SW} T.~Szab\'o, E.~Welzl, \emph{Unique sink orientations of cubes}, FOCS 2001, 547--555. \doi{10.1109/SFCS.2001.959931}.
+\end{thebibliography}
+
+\end{document}
