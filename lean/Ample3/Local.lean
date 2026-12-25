@@ -17,7 +17,7 @@ structure LocalSys (C : Finset (Finset α)) (r : Finset α → Finset α) : Prop
   loc : ∀ S ∈ C.shatterer, ∀ R ∈ C.shatterer, S ∪ R ∈ C.shatterer → S ≠ R →
     r S ∩ (S ∪ R) ≠ r R ∩ (S ∪ R)
 
-/-- Step 1: the hypothesis passes to restrictions. -/
+/-- Projections: the hypothesis passes to restrictions. -/
 lemma LocalSys.restrict {r : Finset α → Finset α} (h : LocalSys C r) (Y : Finset α) :
     LocalSys (C.image (· ∩ Y)) (fun S => r S ∩ Y) := by
   have key : ∀ {S}, S ∈ (C.image (· ∩ Y)).shatterer → S ∈ C.shatterer ∧ S ⊆ Y := by
@@ -32,7 +32,7 @@ lemma LocalSys.restrict {r : Finset α → Finset α} (h : LocalSys C r) (Y : Fi
     refine h.loc S (key hS).1 R (key hR).1 (key hU).1 hne ?_
     rwa [inter_assoc, inter_assoc, inter_eq_right.2 (key hU).2] at e
 
-/-- Step 2: the hypothesis passes to the reduction `C_y`. Here `proj` is (1) in the paper. -/
+/-- Reductions: the hypothesis passes to the reduction `C_y`. Here `proj` is (1) in the paper. -/
 lemma LocalSys.reduce (hC : Ample C) {r : Finset α → Finset α} (h : LocalSys C r) {y : α}
     (proj : ∀ W, y ∉ W → Set.BijOn (fun S => r S ∩ W) {S | S ∈ C.shatterer ∧ S ⊆ W}
       {p | ∃ u ∈ C, u ∩ W = p}) :
@@ -93,7 +93,7 @@ lemma LocalSys.reduce (hC : Ample C) {r : Finset α → Finset α} (h : LocalSys
 def mult (C : Finset (Finset α)) (r : Finset α → Finset α) (u : Finset α) : ℕ :=
   #(C.shatterer.filter fun S => r S = u)
 
-/-- Step 3: exactly one `S ∌ y` has its root in `{u, u^y}`. -/
+/-- Multiplicities: exactly one `S ∌ y` has its root in `{u, u^y}`. -/
 lemma one_without {G : Finset α} (hG : ∀ c ∈ C, c ⊆ G) {r : Finset α → Finset α}
     (mem : ∀ S ∈ C.shatterer, r S ∈ C) {y : α}
     (hb : Set.BijOn (fun S => r S ∩ G.erase y) {S | S ∈ C.shatterer ∧ S ⊆ G.erase y}
@@ -118,7 +118,7 @@ lemma one_without {G : Finset α} (hG : ∀ c ∈ C, c ⊆ G) {r : Finset α →
     rcases h1 with h1 | h1 <;> rw [h1]
     exact erase_fl u y
 
-/-- Step 3: if `u^y ∈ C`, exactly one `S ∋ y` has its root in `{u, u^y}`. -/
+/-- Multiplicities: if `u^y ∈ C`, exactly one `S ∋ y` has its root in `{u, u^y}`. -/
 lemma one_with (hC : Ample C) {G : Finset α} (hG : ∀ c ∈ C, c ⊆ G) {r : Finset α → Finset α}
     {y : α} (hR : Rep (kr C y false) (fun S => (r (insert y S)).erase y))
     {u : Finset α} (hu : u ∈ C) (hv : fl u y ∈ C) :
@@ -149,7 +149,7 @@ lemma one_with (hC : Ample C) {G : Finset α} (hG : ∀ c ∈ C, c ⊆ G) {r : F
     rcases h1 with h1 | h1 <;> rw [h1]
     exact erase_fl u y
 
-/-- Step 3, parity: if `m(u) + m(u^y) = 2` on edges and `m(u) = 1` whenever `u^y ∉ C` for some `y`,
+/-- Multiplicities are all 1: if `m(u) + m(u^y) = 2` on edges and `m(u) = 1` whenever `u^y ∉ C` for some `y`,
 then `m = 1`, unless `C` is the whole cube on `G`. -/
 lemma mult_eq_one {G : Finset α} (hGC : G ∉ C.shatterer) {r : Finset α → Finset α}
     (edge : ∀ u ∈ C, ∀ y ∈ G, fl u y ∈ C → mult C r u + mult C r (fl u y) = 2)
@@ -186,7 +186,7 @@ lemma local_rep_aux (G : Finset α) : ∀ (C : Finset (Finset α)) (r : Finset �
   · exact ⟨h.cube, fun S hS R hR =>
       h.loc S hS R hR (shat_sub (union_subset (hSG hS) (hSG hR)) hGC)⟩
   have mem : ∀ S ∈ C.shatterer, r S ∈ C := fun S hS => (h.cube S hS).self
-  -- Step 1
+  -- the projections: (1) in the paper
   have proj : ∀ y ∈ G, ∀ W, y ∉ W → Set.BijOn (fun S => r S ∩ W)
       {S | S ∈ C.shatterer ∧ S ⊆ W} {p | ∃ u ∈ C, u ∩ W = p} := by
     intro y hy W hyW
@@ -204,7 +204,7 @@ lemma local_rep_aux (G : Finset α) : ∀ (C : Finset (Finset α)) (r : Finset �
   have hKG : ∀ y, ∀ c ∈ kr C y false, c ⊆ G.erase y := by
     intro y c hc; obtain ⟨h1, h2, -⟩ := mem_kr.1 hc
     exact subset_erase.2 ⟨hG c h1, by simpa using h2⟩
-  -- Steps 2 and 3
+  -- the reduction `C_y` and the multiplicities
   have edge : ∀ u ∈ C, ∀ y ∈ G, fl u y ∈ C → mult C r u + mult C r (fl u y) = 2 := by
     intro u hu y hy hv
     have h1 := one_without hG mem (proj y hy (G.erase y) (by simp)) hu

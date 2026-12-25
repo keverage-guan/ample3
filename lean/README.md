@@ -40,8 +40,8 @@ The formal proof follows the paper:
 | Proposition 3.2, each concept completes at most one set | `new_extend`, `new_square` (Growth) |
 | Proposition 3.2, no clash | `pattern_new`, `Sys.insert`, `Grows.sys` (Growth) |
 | Proposition 3.2 | `prop_two` (Growth) |
-| Theorem 4.1, Steps 1 and 2 | `LocalSys.restrict`, `LocalSys.reduce` (Local) |
-| Theorem 4.1, Step 3 | `one_without`, `one_with`, `mult_eq_one` (Local) |
+| Theorem 4.1, passing to the projection and to the reduction `C_y` | `LocalSys.restrict`, `LocalSys.reduce` (Local) |
+| Theorem 4.1, every multiplicity is 1 | `one_without`, `one_with`, `mult_eq_one` (Local) |
 | Theorem 4.1 | `local_rep` (Local) |
 | Corollary 4.2, uniqueness of the `T`-cube and of `c_T` | `cube_unique`, `top_unique` (Local) |
 | Corollary 4.2 | `extend_unique` (Local) |
